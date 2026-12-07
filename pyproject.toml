@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "opportunity-runner"
+version = "0.1.0"
+description = "Opportunity-neutral evaluation, ranking, and approval-gated execution coordination."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Merced3" }]
+dependencies = [
+    "automation-harness",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<10",
+    "ruff>=0.9,<1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/opportunity_runner"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
