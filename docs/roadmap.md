@@ -32,7 +32,7 @@ Update this file as capabilities ship and link the completed session logs.
   - Maintain a live ranked leaderboard and deliver a bounded, low-noise review queue via `discord-hub`.
   - Capture human feedback (accept, reject, snooze, correction) for iterative improvement.
 
-- [ ] **Session 04 — Material Preparation & Approval Boundary**
+- [x] **Session 04 — Material Preparation & Approval Boundary**
   ([`04-material-prep-and-approval-boundary.md`](session-prompts/04-material-prep-and-approval-boundary.md))
   - For approved opportunities, prepare tailored materials or an action plan without submitting anything externally.
   - Define and test the explicit execution approval state machine, durable receipts, and unknown-outcome reconciliation.
