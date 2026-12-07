@@ -34,6 +34,8 @@
 - Implemented SQLite persistence in `src/opportunity_runner/store.py` (`OpportunityStore`) with WAL mode, foreign keys, idempotent `create_or_get_candidate` keyed by `observation_id`, latest-evaluation leaderboard queries, and receipt-appending action transitions.
 - Added offline unit tests in `tests/test_contracts_and_store.py` covering config, `automation-harness` wiring, on-disk SQLite persistence across reopen, idempotent candidate creation, leaderboard ranking/filtering, and candidate/action state-transition invariants.
 
+- Updated references in `README.md` and `AGENTS.md` after `README-wrote-by-human.md` was moved and renamed to `docs/owner-notes.md`.
+
 ### Decisions & Why
 - **Idempotency key on `candidates.observation_id` (`UNIQUE` + `INSERT OR IGNORE`):** Ensures repeated intake of the same `observer` observation never creates duplicate candidates or overwrites existing candidate state.
 - **Free-form `opportunity_type: str` on `Candidate`:** Keeps the core contract opportunity-neutral (jobs, freelance, events, collaborations, etc.) rather than baking domain enums into intake.

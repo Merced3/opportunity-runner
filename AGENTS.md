@@ -5,7 +5,7 @@ execution-coordination system that turns neutral observations (from `observer`)
 into human-reviewed or explicitly approved actions, personalized using
 `personal-context`.
 
-Read `README.md`, `README-wrote-by-human.md`, `docs/roadmap.md`, and any active
+Read `README.md`, `docs/owner-notes.md`, `docs/roadmap.md`, and any active
 doc in `docs/session-prompts/` before planning changes.
 
 ## Approval boundary

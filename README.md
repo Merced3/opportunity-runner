@@ -4,7 +4,7 @@
 
 **Working name:** `opportunity-runner`. This folder was renamed from `job-application-automation`, but the name remains easy to change. Do not scatter the display name through source code, prompts, deployment configuration, or integration contracts. Use stable internal identifiers and configuration until a name proves durable. Nothing here is set in stone; most choices are working hypotheses and should yield to better long-term evidence, existing tools, or new ideas.
 
-The original notes are preserved in [`README-human-wrote.md`](README-human-wrote.md). They contain the motivation and unresolved questions behind this design. The ecosystem-wide rationale is in [`Automations/OVERVIEW.md`](../../../OVERVIEW.md).
+The owner's notes are preserved in [`docs/owner-notes.md`](docs/owner-notes.md). They contain the motivation, ongoing human notes, and unresolved questions behind this design. The ecosystem-wide rationale is in [`Automations/OVERVIEW.md`](../../../OVERVIEW.md).
 
 ## Purpose
 
