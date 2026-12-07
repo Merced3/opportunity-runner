@@ -2,8 +2,8 @@
 
 This roadmap tracks the milestones to take **opportunity-runner** from
 design-only to a personalized, low-noise opportunity evaluation and
-approval-gated execution system running on the home PC (and ready to move to a
-shared or dedicated VPS later).
+approval-gated execution system running always-on on its dedicated VPS
+(co-located with `observer` as a shared, neutral service).
 
 Each milestone maps to a dedicated session prompt in `docs/session-prompts/`.
 Update this file as capabilities ship and link the completed session logs.
