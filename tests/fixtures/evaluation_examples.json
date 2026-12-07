@@ -1,0 +1,102 @@
+{
+  "description": "Offline evaluation fixture set (positive + negative examples across multiple opportunity types) to measure selection quality without overfitting.",
+  "context_snapshot": {
+    "projection_current_mission": {
+      "focus": ["python", "distributed systems", "automation", "developer tools", "open-source"],
+      "interests": ["research", "applied ai", "infrastructure", "workshops"],
+      "avoid": ["crypto", "gambling", "unpaid"]
+    },
+    "records": [
+      {
+        "id": "rec-1",
+        "source_system": "discord",
+        "source_name": "notes",
+        "content": "Looking for high-autonomy Python systems work, developer tooling collaborations, or applied AI fellowships.",
+        "tags": ["python", "tooling", "fellowship"]
+      }
+    ]
+  },
+  "examples": [
+    {
+      "id": "pos-job-python-systems",
+      "expected_label": "positive",
+      "expected_type": "job",
+      "title": "Senior Python Distributed Systems Engineer",
+      "summary": "Build reliable automation and developer tools for distributed infrastructure in Python.",
+      "source_id": "src-careers",
+      "canonical_url": "https://example.com/jobs/python-systems"
+    },
+    {
+      "id": "pos-grant-applied-ai",
+      "expected_label": "positive",
+      "expected_type": "grant",
+      "title": "Applied AI Open-Source Research Fellowship",
+      "summary": "Funded fellowship supporting open-source Python developer tools and applied AI research.",
+      "source_id": "src-grants",
+      "canonical_url": "https://example.com/grants/applied-ai"
+    },
+    {
+      "id": "pos-collab-oss-tooling",
+      "expected_label": "positive",
+      "expected_type": "collaboration",
+      "title": "Seeking Open-Source Collaborator for Python Automation Toolkit",
+      "summary": "Co-maintain a developer tools and automation project built in Python for distributed workflows.",
+      "source_id": "src-community",
+      "canonical_url": "https://example.com/collab/toolkit"
+    },
+    {
+      "id": "pos-event-cfp-infra",
+      "expected_label": "positive",
+      "expected_type": "event",
+      "title": "CFP: Python Infrastructure & Developer Tools Workshop",
+      "summary": "Call for speakers and workshop talks on Python automation, distributed systems, and tooling.",
+      "source_id": "src-events",
+      "canonical_url": "https://example.com/events/cfp"
+    },
+    {
+      "id": "pos-freelance-automation",
+      "expected_label": "positive",
+      "expected_type": "freelance",
+      "title": "Contract Python Automation & Infrastructure Consultant",
+      "summary": "Short-term consulting contract to design Python automation pipelines and developer tooling.",
+      "source_id": "src-freelance",
+      "canonical_url": "https://example.com/contracts/automation"
+    },
+    {
+      "id": "neg-crypto-exclusion",
+      "expected_label": "negative",
+      "expected_type": "job",
+      "title": "Crypto Gambling Platform Engineer",
+      "summary": "Build high-frequency crypto gambling smart contracts and tokenomics.",
+      "source_id": "src-board",
+      "canonical_url": "https://example.com/jobs/crypto"
+    },
+    {
+      "id": "neg-unpaid-exclusion",
+      "expected_label": "negative",
+      "expected_type": "collaboration",
+      "title": "Unpaid Co-founder for Stealth Social App",
+      "summary": "Unpaid early-stage social media app looking for marketing and sales.",
+      "source_id": "src-board",
+      "canonical_url": "https://example.com/collab/unpaid"
+    },
+    {
+      "id": "neg-off-topic-retail",
+      "expected_label": "negative",
+      "expected_type": "job",
+      "title": "Regional Retail Store Manager",
+      "summary": "Manage in-store merchandising, inventory, and shift schedules across retail locations.",
+      "source_id": "src-retail",
+      "canonical_url": "https://example.com/jobs/retail"
+    },
+    {
+      "id": "neg-vague-spam",
+      "expected_label": "negative",
+      "expected_type": "unknown",
+      "title": "Exciting Opportunity Act Now",
+      "summary": "",
+      "source_id": "src-misc",
+      "canonical_url": ""
+    }
+  ]
+}

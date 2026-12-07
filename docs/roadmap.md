@@ -26,7 +26,7 @@ Update this file as capabilities ship and link the completed session logs.
 
 ## Phase 2: Evaluation, Ranking & Human Review
 
-- [ ] **Session 03 — Evaluation, Live Leaderboard & Discord Review Queue**
+- [x] **Session 03 — Evaluation, Live Leaderboard & Discord Review Queue**
   ([`03-evaluation-ranking-and-discord-review.md`](session-prompts/03-evaluation-ranking-and-discord-review.md))
   - Evaluate observations against `personal-context` with explicit reasons, uncertainty, and "missing capability" recommendations.
   - Maintain a live ranked leaderboard and deliver a bounded, low-noise review queue via `discord-hub`.

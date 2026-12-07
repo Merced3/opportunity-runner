@@ -31,6 +31,17 @@ class Config:
     personal_context_token: str | None = None
     intake_interval_s: float = 300.0
     http_timeout_s: float = 10.0
+    discord_hub_url: str = "http://127.0.0.1:8100"
+    discord_hub_token: str | None = None
+    discord_review_channel_id: str | None = None
+    discord_avatar_url: str | None = None
+    discord_callback_url: str | None = None
+    discord_callback_host: str = "127.0.0.1"
+    discord_callback_port: int = 8780
+    review_max_per_cycle: int = 3
+    review_max_per_day: int = 10
+    review_min_score: float = 0.55
+    review_cooldown_s: float = 3600.0
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Config:
@@ -44,6 +55,11 @@ class Config:
             "PERSONAL_CONTEXT_API_URL",
             "http://127.0.0.1:8770",
         ).rstrip("/")
+        discord_hub_url = (
+            _optional_str(source, "DISCORD_HUB_URL")
+            or _optional_str(source, "DISCORD_HUB_API_URL")
+            or "http://127.0.0.1:8100"
+        ).rstrip("/")
         return cls(
             data_dir=data_dir,
             db_path=db_path,
@@ -56,4 +72,15 @@ class Config:
             personal_context_token=_optional_str(source, "PERSONAL_CONTEXT_TOKEN"),
             intake_interval_s=float(source.get("OPPORTUNITY_RUNNER_INTAKE_INTERVAL_S", "300")),
             http_timeout_s=float(source.get("OPPORTUNITY_RUNNER_HTTP_TIMEOUT_S", "10")),
+            discord_hub_url=discord_hub_url,
+            discord_hub_token=_optional_str(source, "DISCORD_HUB_TOKEN"),
+            discord_review_channel_id=_optional_str(source, "DISCORD_REVIEW_CHANNEL_ID"),
+            discord_avatar_url=_optional_str(source, "DISCORD_AVATAR_URL"),
+            discord_callback_url=_optional_str(source, "DISCORD_CALLBACK_URL"),
+            discord_callback_host=source.get("DISCORD_CALLBACK_HOST", "127.0.0.1"),
+            discord_callback_port=int(source.get("DISCORD_CALLBACK_PORT", "8780")),
+            review_max_per_cycle=int(source.get("OPPORTUNITY_RUNNER_REVIEW_MAX_PER_CYCLE", "3")),
+            review_max_per_day=int(source.get("OPPORTUNITY_RUNNER_REVIEW_MAX_PER_DAY", "10")),
+            review_min_score=float(source.get("OPPORTUNITY_RUNNER_REVIEW_MIN_SCORE", "0.55")),
+            review_cooldown_s=float(source.get("OPPORTUNITY_RUNNER_REVIEW_COOLDOWN_S", "3600")),
         )

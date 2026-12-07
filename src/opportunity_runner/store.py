@@ -92,6 +92,21 @@ CREATE TABLE IF NOT EXISTS sync_cursors (
     cursor_value TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS review_deliveries (
+    id TEXT PRIMARY KEY,
+    candidate_id TEXT NOT NULL REFERENCES candidates(id) ON DELETE CASCADE,
+    channel_id TEXT NOT NULL,
+    message_id TEXT NOT NULL,
+    delivered_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_review_deliveries_candidate_id
+    ON review_deliveries(candidate_id);
+CREATE INDEX IF NOT EXISTS idx_review_deliveries_message_id
+    ON review_deliveries(message_id);
+CREATE INDEX IF NOT EXISTS idx_review_deliveries_delivered_at
+    ON review_deliveries(delivered_at DESC);
 """
 
 
@@ -106,7 +121,7 @@ class OpportunityStore:
         self.db_path = str(db_path)
         if self.db_path != ":memory:":
             Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self.db_path)
+        self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
         if self.db_path != ":memory:":
@@ -171,6 +186,41 @@ class OpportunityStore:
             (candidate_id,),
         ).fetchone()
         return _row_to_candidate(row) if row else None
+
+    def get_candidate_by_id_prefix(self, prefix: str) -> Candidate | None:
+        """Resolve a candidate by exact ID or unambiguous ID prefix."""
+        cleaned = prefix.strip()
+        if not cleaned:
+            return None
+        exact = self.get_candidate(cleaned)
+        if exact is not None:
+            return exact
+        rows = self._conn.execute(
+            "SELECT * FROM candidates WHERE id LIKE ? LIMIT 2",
+            (f"{cleaned}%",),
+        ).fetchall()
+        if len(rows) == 1:
+            return _row_to_candidate(rows[0])
+        return None
+
+    def update_candidate_opportunity_type(
+        self,
+        candidate_id: str,
+        opportunity_type: str,
+    ) -> Candidate:
+        """Update a candidate's hypothesized or corrected opportunity_type."""
+        candidate = self.get_candidate(candidate_id)
+        if candidate is None:
+            raise RecordNotFoundError(f"Candidate not found: {candidate_id!r}")
+        now = utc_now()
+        self._conn.execute(
+            "UPDATE candidates SET opportunity_type = ?, updated_at = ? WHERE id = ?",
+            (opportunity_type, now.isoformat(), candidate_id),
+        )
+        self._conn.commit()
+        candidate.opportunity_type = opportunity_type
+        candidate.updated_at = now
+        return candidate
 
     def get_candidate_by_observation_id(self, observation_id: str) -> Candidate | None:
         row = self._conn.execute(
@@ -389,6 +439,14 @@ class OpportunityStore:
         ).fetchall()
         return [_row_to_feedback(row) for row in rows]
 
+    def list_all_feedback(self, *, limit: int = 200) -> list[Feedback]:
+        """Return recent feedback entries across all candidates, newest first."""
+        rows = self._conn.execute(
+            "SELECT * FROM feedback ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [_row_to_feedback(row) for row in rows]
+
     # ------------------------------------------------------------------
     # Action Records (Approval State Machine)
     # ------------------------------------------------------------------
@@ -543,6 +601,74 @@ class OpportunityStore:
     def set_int_cursor(self, cursor_key: str, cursor_value: int) -> None:
         """Persist an integer cursor value."""
         self.set_cursor(cursor_key, str(cursor_value))
+
+    # ------------------------------------------------------------------
+    # Review deliveries (bounded queue accounting)
+    # ------------------------------------------------------------------
+
+    def record_review_delivery(
+        self,
+        *,
+        candidate_id: str,
+        channel_id: str,
+        message_id: str,
+        delivered_at: datetime | None = None,
+    ) -> str:
+        """Record a review item delivered to a human review channel."""
+        from opportunity_runner.models import new_id
+
+        delivery_id = new_id()
+        ts = (delivered_at or utc_now()).isoformat()
+        self._conn.execute(
+            """
+            INSERT INTO review_deliveries (
+                id, candidate_id, channel_id, message_id, delivered_at
+            ) VALUES (?, ?, ?, ?, ?)
+            """,
+            (delivery_id, candidate_id, channel_id, message_id, ts),
+        )
+        self._conn.commit()
+        return delivery_id
+
+    def count_review_deliveries_since(self, since: datetime) -> int:
+        """Return the number of review items delivered at or after *since*."""
+        row = self._conn.execute(
+            "SELECT COUNT(*) AS cnt FROM review_deliveries WHERE delivered_at >= ?",
+            (since.isoformat(),),
+        ).fetchone()
+        return int(row["cnt"]) if row else 0
+
+    def get_latest_review_delivery_at(self) -> datetime | None:
+        """Return the timestamp of the most recent review delivery, or None."""
+        row = self._conn.execute(
+            "SELECT delivered_at FROM review_deliveries ORDER BY delivered_at DESC LIMIT 1",
+        ).fetchone()
+        if row is None:
+            return None
+        return datetime.fromisoformat(row["delivered_at"])
+
+    def has_review_delivery(self, candidate_id: str) -> bool:
+        """Return True if *candidate_id* has already been delivered for review."""
+        row = self._conn.execute(
+            "SELECT 1 FROM review_deliveries WHERE candidate_id = ? LIMIT 1",
+            (candidate_id,),
+        ).fetchone()
+        return row is not None
+
+    def get_candidate_by_review_message_id(self, message_id: str) -> Candidate | None:
+        """Look up the Candidate associated with a delivered review message ID."""
+        row = self._conn.execute(
+            """
+            SELECT c.*
+            FROM review_deliveries rd
+            JOIN candidates c ON c.id = rd.candidate_id
+            WHERE rd.message_id = ?
+            ORDER BY rd.delivered_at DESC
+            LIMIT 1
+            """,
+            (message_id,),
+        ).fetchone()
+        return _row_to_candidate(row) if row else None
 
 
 def _row_to_candidate(row: sqlite3.Row) -> Candidate:
