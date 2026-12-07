@@ -19,7 +19,7 @@ Update this file as capabilities ship and link the completed session logs.
   - Initialize standalone git repo and scaffold Python package wired to `automation-harness`.
   - Define opportunity-neutral candidate, evaluation, leaderboard, feedback, and action-state contracts + SQLite store.
 
-- [ ] **Session 02 — Observer Intake & Personal Context Integration**
+- [x] **Session 02 — Observer Intake & Personal Context Integration**
   ([`02-observer-intake-and-personal-context.md`](session-prompts/02-observer-intake-and-personal-context.md))
   - Wire cursor-based intake from `observer`'s consumption boundary.
   - Wire read-only integration with `personal-context` preserving provenance, timestamps, and uncertainty.

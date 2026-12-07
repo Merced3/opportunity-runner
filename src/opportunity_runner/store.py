@@ -86,6 +86,12 @@ CREATE TABLE IF NOT EXISTS action_records (
 
 CREATE INDEX IF NOT EXISTS idx_action_records_candidate_id ON action_records(candidate_id);
 CREATE INDEX IF NOT EXISTS idx_action_records_status ON action_records(status);
+
+CREATE TABLE IF NOT EXISTS sync_cursors (
+    cursor_key TEXT PRIMARY KEY,
+    cursor_value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -499,6 +505,44 @@ class OpportunityStore:
         )
         self._conn.commit()
         return action
+
+    # ------------------------------------------------------------------
+    # Sync cursors
+    # ------------------------------------------------------------------
+
+    def get_cursor(self, cursor_key: str, default: str | None = None) -> str | None:
+        """Return the persisted cursor value for *cursor_key*, or *default*."""
+        row = self._conn.execute(
+            "SELECT cursor_value FROM sync_cursors WHERE cursor_key = ?",
+            (cursor_key,),
+        ).fetchone()
+        if row is None:
+            return default
+        return str(row["cursor_value"])
+
+    def set_cursor(self, cursor_key: str, cursor_value: str) -> None:
+        """Upsert a persisted cursor value."""
+        now = utc_now().isoformat()
+        self._conn.execute(
+            """
+            INSERT INTO sync_cursors (cursor_key, cursor_value, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(cursor_key) DO UPDATE SET
+                cursor_value = excluded.cursor_value,
+                updated_at = excluded.updated_at
+            """,
+            (cursor_key, cursor_value, now),
+        )
+        self._conn.commit()
+
+    def get_int_cursor(self, cursor_key: str, default: int = 0) -> int:
+        """Return an integer cursor value for *cursor_key*, or *default*."""
+        raw = self.get_cursor(cursor_key)
+        return default if raw is None else int(raw)
+
+    def set_int_cursor(self, cursor_key: str, cursor_value: int) -> None:
+        """Persist an integer cursor value."""
+        self.set_cursor(cursor_key, str(cursor_value))
 
 
 def _row_to_candidate(row: sqlite3.Row) -> Candidate:
