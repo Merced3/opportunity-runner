@@ -39,7 +39,7 @@ Update this file as capabilities ship and link the completed session logs.
 
 ## Phase 3: Approval-Gated Execution & Always-On Operation
 
-- [ ] **Session 05 — First Execution Adapter & VPS Runtime**
+- [x] **Session 05 — First Execution Adapter & VPS Runtime**
   ([`05-first-execution-adapter-and-vps-runtime.md`](session-prompts/05-first-execution-adapter-and-vps-runtime.md))
   - Implement the first approval-gated domain execution adapter (selectively reusing vetted open-source tools behind our boundary).
   - Deploy always-on VPS operation via `automation-harness` (co-located with `observer`) and verify live inbound `discord-hub` callback round-trip.

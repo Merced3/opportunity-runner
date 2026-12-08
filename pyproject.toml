@@ -14,6 +14,9 @@ dependencies = [
     "httpx>=0.27,<1",
 ]
 
+[project.scripts]
+opportunity-runner = "opportunity_runner.runtime:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0,<10",

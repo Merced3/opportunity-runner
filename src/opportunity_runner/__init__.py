@@ -1,6 +1,19 @@
 """Opportunity Runner: opportunity-neutral evaluation, ranking, and approval coordination."""
 
 from opportunity_runner.config import Config
+from opportunity_runner.execution import (
+    AdapterDescriptor,
+    AdapterNotFoundError,
+    AdapterValidationError,
+    CompensationPlan,
+    ExecutionAdapter,
+    ExecutionCoordinator,
+    ExecutionDisabledError,
+    ExecutionError,
+    ExecutionResult,
+    RiskLevel,
+    WebhookSubmissionAdapter,
+)
 from opportunity_runner.intake import (
     DEFAULT_OBSERVER_CURSOR_KEY,
     IntakeResult,
@@ -39,6 +52,7 @@ from opportunity_runner.personal_context_client import (
     PersonalContextSnapshot,
     PersonalContextUnavailableError,
 )
+from opportunity_runner.runtime import OpportunityRunnerRuntime
 from opportunity_runner.store import OpportunityStore, RecordNotFoundError
 
 __all__ = [
@@ -48,11 +62,20 @@ __all__ = [
     "ActionReceipt",
     "ActionRecord",
     "ActionStatus",
+    "AdapterDescriptor",
+    "AdapterNotFoundError",
+    "AdapterValidationError",
     "Candidate",
     "CandidateStatus",
+    "CompensationPlan",
     "Config",
     "ContextProvenance",
     "Evaluation",
+    "ExecutionAdapter",
+    "ExecutionCoordinator",
+    "ExecutionDisabledError",
+    "ExecutionError",
+    "ExecutionResult",
     "Feedback",
     "FeedbackKind",
     "IntakeResult",
@@ -63,6 +86,7 @@ __all__ = [
     "ObserverClient",
     "ObserverObservation",
     "ObserverUnavailableError",
+    "OpportunityRunnerRuntime",
     "OpportunityStore",
     "PersonalContextClient",
     "PersonalContextProjection",
@@ -71,6 +95,8 @@ __all__ = [
     "PersonalContextSnapshot",
     "PersonalContextUnavailableError",
     "RecordNotFoundError",
+    "RiskLevel",
+    "WebhookSubmissionAdapter",
     "observation_to_candidate",
     "validate_action_transition",
     "validate_candidate_transition",

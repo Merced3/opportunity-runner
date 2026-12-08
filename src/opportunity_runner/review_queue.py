@@ -16,6 +16,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Protocol
 
+from opportunity_runner.approval import ApprovalError, ExecutionApprovalBoundary
 from opportunity_runner.discord_hub import verify_hub_signature
 from opportunity_runner.evaluator import LeaderboardEntry
 from opportunity_runner.models import (
@@ -101,6 +102,30 @@ REVIEW_SLASH_COMMANDS: list[dict[str, Any]] = [
             }
         ],
     },
+    {
+        "name": "opp-approve",
+        "description": "Explicitly approve or reject a prepared execution ActionRecord",
+        "options": [
+            {
+                "name": "decision",
+                "description": "Decision: approve or reject",
+                "type": "string",
+                "required": True,
+            },
+            {
+                "name": "action_id",
+                "description": "ActionRecord ID awaiting approval",
+                "type": "string",
+                "required": True,
+            },
+            {
+                "name": "note",
+                "description": "Optional approval note or rejection reason",
+                "type": "string",
+                "required": False,
+            },
+        ],
+    },
 ]
 
 
@@ -160,10 +185,12 @@ class ReviewQueueService:
         transport: ReviewTransport | None = None,
         *,
         policy: ReviewQueuePolicy | None = None,
+        approval_boundary: ExecutionApprovalBoundary | None = None,
     ) -> None:
         self.store = store
         self.transport = transport
         self.policy = policy or ReviewQueuePolicy()
+        self.approval_boundary = approval_boundary
 
     def deliver_batch(
         self,
@@ -306,6 +333,18 @@ class ReviewQueueService:
             if isinstance(author, dict)
             else str(author or "human")
         )
+
+        # 2a. Explicit per-action approval/rejection text commands (!approve / !reject-action)
+        action_decision = _parse_action_decision_text(text)
+        if action_decision is not None:
+            decision, action_id, note = action_decision
+            return self._apply_action_decision(
+                decision=decision,
+                action_id=action_id,
+                actor=actor,
+                note=note,
+            )
+
         reply_to = event.get("reply_to_message_id") or (
             event.get("reference", {}).get("message_id")
             if isinstance(event.get("reference"), dict)
@@ -406,7 +445,53 @@ class ReviewQueueService:
                 "ephemeral": True,
             }
 
+        if cmd_name == "opp-approve":
+            decision = str(options.get("decision") or "").strip().lower()
+            action_id = str(options.get("action_id") or "").strip()
+            note = str(options.get("note") or "").strip()
+            result = self._apply_action_decision(
+                decision=decision,
+                action_id=action_id,
+                actor=actor,
+                note=note,
+            )
+            return {"text": result.get("message", str(result)), "ephemeral": True}
+
         return {"text": f"Unknown command: `{cmd_name}`.", "ephemeral": True}
+
+    def _apply_action_decision(
+        self,
+        *,
+        decision: str,
+        action_id: str,
+        actor: str,
+        note: str = "",
+    ) -> dict[str, Any]:
+        if self.approval_boundary is None:
+            return {
+                "status": "error",
+                "message": "Approval boundary is not configured on this callback server.",
+            }
+        if decision not in {"approve", "reject"}:
+            return {
+                "status": "error",
+                "message": f"Unknown decision `{decision}`. Use `approve` or `reject`.",
+            }
+        try:
+            if decision == "approve":
+                action = self.approval_boundary.approve(action_id, actor=actor, note=note)
+            else:
+                action = self.approval_boundary.reject(action_id, actor=actor, reason=note)
+        except (RecordNotFoundError, ApprovalError, ValueError) as exc:
+            return {"status": "error", "error": str(exc), "message": str(exc)}
+        return {
+            "status": "recorded",
+            "action_id": action.id,
+            "action_status": action.status.value,
+            "message": (
+                f"Recorded `{decision}` for action `{action.id}` -> status `{action.status.value}`."
+            ),
+        }
 
 
 def _extract_command_options(raw_options: Any) -> dict[str, Any]:
@@ -420,6 +505,19 @@ def _extract_command_options(raw_options: Any) -> dict[str, Any]:
                 out[str(item["name"])] = item.get("value")
         return out
     return {}
+
+
+def _parse_action_decision_text(text: str) -> tuple[str, str, str] | None:
+    """Parse `!approve <action_id> [note]` or `!reject-action <action_id> [reason]`."""
+    parts = text.split()
+    if len(parts) < 2:
+        return None
+    verb = parts[0].lower()
+    if verb == "!approve":
+        return "approve", parts[1], " ".join(parts[2:]).strip()
+    if verb == "!reject-action":
+        return "reject", parts[1], " ".join(parts[2:]).strip()
+    return None
 
 
 def _parse_text_feedback(

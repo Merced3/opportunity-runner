@@ -16,12 +16,20 @@ def _optional_str(source: Mapping[str, str], key: str) -> str | None:
     return stripped or None
 
 
+def _optional_bool(source: Mapping[str, str], key: str, *, default: bool = False) -> bool:
+    value = source.get(key)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
 @dataclass(frozen=True)
 class Config:
     """Environment-driven runtime configuration."""
 
     data_dir: Path
     db_path: Path
+    artifacts_dir: Path | None = None
     log_level: str = "INFO"
     observer_api_url: str = "http://127.0.0.1:8765"
     observer_source_type: str | None = None
@@ -42,6 +50,13 @@ class Config:
     review_max_per_day: int = 10
     review_min_score: float = 0.55
     review_cooldown_s: float = 3600.0
+    autonomous_execution: bool = False
+    execution_enabled: bool = False
+    execution_webhook_timeout_s: float = 15.0
+
+    @property
+    def resolved_artifacts_dir(self) -> Path:
+        return self.artifacts_dir if self.artifacts_dir is not None else self.data_dir / "artifacts"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Config:
@@ -49,6 +64,8 @@ class Config:
         data_dir = Path(source.get("OPPORTUNITY_RUNNER_DATA_DIR", "data"))
         db_override = _optional_str(source, "OPPORTUNITY_RUNNER_DB_PATH")
         db_path = Path(db_override) if db_override else data_dir / "opportunity_runner.db"
+        artifacts_override = _optional_str(source, "OPPORTUNITY_RUNNER_ARTIFACTS_DIR")
+        artifacts_dir = Path(artifacts_override) if artifacts_override else data_dir / "artifacts"
         log_level = source.get("OPPORTUNITY_RUNNER_LOG_LEVEL", "INFO").upper()
         observer_api_url = source.get("OBSERVER_API_URL", "http://127.0.0.1:8765").rstrip("/")
         personal_context_api_url = source.get(
@@ -63,6 +80,7 @@ class Config:
         return cls(
             data_dir=data_dir,
             db_path=db_path,
+            artifacts_dir=artifacts_dir,
             log_level=log_level,
             observer_api_url=observer_api_url,
             observer_source_type=_optional_str(source, "OBSERVER_SOURCE_TYPE"),
@@ -83,4 +101,13 @@ class Config:
             review_max_per_day=int(source.get("OPPORTUNITY_RUNNER_REVIEW_MAX_PER_DAY", "10")),
             review_min_score=float(source.get("OPPORTUNITY_RUNNER_REVIEW_MIN_SCORE", "0.55")),
             review_cooldown_s=float(source.get("OPPORTUNITY_RUNNER_REVIEW_COOLDOWN_S", "3600")),
+            autonomous_execution=_optional_bool(
+                source, "OPPORTUNITY_RUNNER_AUTONOMOUS_EXECUTION", default=False
+            ),
+            execution_enabled=_optional_bool(
+                source, "OPPORTUNITY_RUNNER_EXECUTION_ENABLED", default=False
+            ),
+            execution_webhook_timeout_s=float(
+                source.get("OPPORTUNITY_RUNNER_EXECUTION_WEBHOOK_TIMEOUT_S", "15")
+            ),
         )
