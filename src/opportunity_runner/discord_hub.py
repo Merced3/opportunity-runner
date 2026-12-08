@@ -51,8 +51,10 @@ def verify_hub_signature(
         return False
 
     provided = signature.strip()
-    if provided.startswith("sha256="):
-        provided = provided[len("sha256=") :]
+    for prefix in ("v1=", "sha256="):
+        if provided.startswith(prefix):
+            provided = provided[len(prefix) :]
+            break
 
     expected = compute_hub_signature(token, timestamp, raw_body)
     return hmac.compare_digest(expected, provided)
@@ -66,7 +68,7 @@ class DiscordHubClient:
         base_url: str = "http://127.0.0.1:8100",
         *,
         token: str | None = None,
-        timeout_s: float = 10.0,
+        timeout_s: float = 30.0,
         http_client: httpx.Client | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")

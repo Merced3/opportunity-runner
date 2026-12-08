@@ -309,6 +309,12 @@ def test_discord_hub_client_registration_commands_and_signature_verification() -
     assert verify_hub_signature(
         token="tok-123", timestamp=ts, signature=sig, raw_body=body, now=now
     )
+    assert verify_hub_signature(
+        token="tok-123", timestamp=ts, signature=f"v1={sig}", raw_body=body, now=now
+    )
+    assert verify_hub_signature(
+        token="tok-123", timestamp=ts, signature=f"sha256={sig}", raw_body=body, now=now
+    )
     assert not verify_hub_signature(
         token="tok-123", timestamp=ts, signature=sig, raw_body=body + b" ", now=now
     )

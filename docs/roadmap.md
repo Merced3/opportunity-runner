@@ -44,7 +44,7 @@ Update this file as capabilities ship and link the completed session logs.
   - Implement the first approval-gated domain execution adapter (selectively reusing vetted open-source tools behind our boundary).
   - Deploy always-on VPS operation via `automation-harness` (co-located with `observer`) and verify live inbound `discord-hub` callback round-trip.
 
-- [ ] **Session 06 — Live Wiring, Discord Lab Verification & Ops Cleanup**
+- [x] **Session 06 — Live Wiring, Discord Lab Verification & Ops Cleanup**
   ([`06-live-wiring-and-ops-cleanup.md`](session-prompts/06-live-wiring-and-ops-cleanup.md))
   - Provision `PERSONAL_CONTEXT_TOKEN`, resolve `discord-hub` `PUT /commands` timeout / `tailscale0` port `8780` reachability.
   - Run bounded live Discord acceptance in `#lab-text` (`Automations/ops/LAB.md`), then switch to the permanent review channel.
