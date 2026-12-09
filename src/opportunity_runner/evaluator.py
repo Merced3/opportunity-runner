@@ -7,6 +7,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from opportunity_runner.constraints import HardConstraints, check_hard_constraints
 from opportunity_runner.models import (
     Candidate,
     CandidateStatus,
@@ -162,11 +163,13 @@ class ContextAwareEvaluator:
     def __init__(
         self,
         *,
+        hard_constraints: HardConstraints | None = None,
         evaluator_version: str = "context-aware-v1",
         human_review_threshold: float = 0.55,
         watch_threshold: float = 0.35,
         missing_capability_threshold: float = 0.60,
     ) -> None:
+        self.hard_constraints = hard_constraints or HardConstraints()
         self.evaluator_version = evaluator_version
         self.human_review_threshold = human_review_threshold
         self.watch_threshold = watch_threshold
@@ -182,6 +185,27 @@ class ContextAwareEvaluator:
         available_adapters: Sequence[str] = (),
     ) -> EvaluationResult:
         opp_type = hypothesize_opportunity_type(candidate)
+
+        # 0. Hard constraints gate
+        effective_constraints = self.hard_constraints.merged_with_context(context_snapshot)
+        constraint_check = check_hard_constraints(candidate, effective_constraints)
+        if not constraint_check.passed:
+            return EvaluationResult(
+                opportunity_type=opp_type,
+                evaluation=Evaluation(
+                    candidate_id=candidate.id,
+                    ranking_score=0.0,
+                    reasons=constraint_check.reasons,
+                    uncertainty="",
+                    missing_information=[],
+                    context_provenance=[],
+                    recommended_route="filtered_hard_constraint",
+                    missing_capability=None,
+                    actionable_play="",
+                    evaluator_version=self.evaluator_version,
+                ),
+            )
+
         candidate_text = f"{candidate.title} {candidate.summary}"
         candidate_tokens = _tokenize(candidate_text)
 
@@ -269,8 +293,14 @@ class ContextAwareEvaluator:
                         f"Conflicts with personal-context exclusions ({sample_avoid})."
                     )
 
-        # 3. Bounded calibration from prior human feedback
+        # 3. Bounded calibration from prior human feedback + rejection-note suppression
         feedback_delta = 0.0
+        rejected_note_terms: set[str] = set()
+        if prior_feedback:
+            for fb in prior_feedback:
+                if fb.kind == FeedbackKind.REJECT and fb.note.strip():
+                    rejected_note_terms.update(_tokenize(fb.note))
+
         if prior_feedback and feedback_candidates:
             same_source_accepts = 0
             same_source_rejects = 0
@@ -303,6 +333,15 @@ class ContextAwareEvaluator:
                 reasons.append(
                     f"Penalized ({feedback_delta:.2f}) by negative prior feedback on similar items."
                 )
+
+        matched_rejected_notes = sorted(candidate_tokens & rejected_note_terms)
+        if matched_rejected_notes:
+            note_penalty = min(0.40, 0.20 * len(matched_rejected_notes))
+            feedback_delta -= note_penalty
+            reasons.append(
+                f"Suppressed (-{note_penalty:.2f}) by prior rejection feedback "
+                f"({', '.join(matched_rejected_notes[:4])})."
+            )
 
         # 4. Combine & clamp final ranking score
         raw_score = completeness_score + context_score + feedback_delta
@@ -406,9 +445,15 @@ class EvaluationPipeline:
             )
         self.store.add_evaluation(result.evaluation)
         if candidate.status == CandidateStatus.NEW:
+            target = (
+                CandidateStatus.REJECTED
+                if result.evaluation.recommended_route
+                in {"filtered_hard_constraint", "filtered_not_actionable"}
+                else CandidateStatus.EVALUATED
+            )
             candidate = self.store.transition_candidate_status(
                 candidate.id,
-                CandidateStatus.EVALUATED,
+                target,
             )
         return candidate, result.evaluation
 

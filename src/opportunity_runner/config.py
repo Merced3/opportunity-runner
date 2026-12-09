@@ -7,6 +7,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from opportunity_runner.constraints import HardConstraints
+
 
 def _optional_str(source: Mapping[str, str], key: str) -> str | None:
     value = source.get(key)
@@ -14,6 +16,18 @@ def _optional_str(source: Mapping[str, str], key: str) -> str | None:
         return None
     stripped = value.strip()
     return stripped or None
+
+
+def _optional_float(source: Mapping[str, str], key: str) -> float | None:
+    raw = _optional_str(source, key)
+    return float(raw) if raw is not None else None
+
+
+def _optional_csv(source: Mapping[str, str], key: str) -> tuple[str, ...]:
+    raw = _optional_str(source, key)
+    if raw is None:
+        return ()
+    return tuple(item.strip() for item in raw.split(",") if item.strip())
 
 
 def _optional_bool(source: Mapping[str, str], key: str, *, default: bool = False) -> bool:
@@ -53,10 +67,35 @@ class Config:
     autonomous_execution: bool = False
     execution_enabled: bool = False
     execution_webhook_timeout_s: float = 15.0
+    home_city: str | None = None
+    home_state: str | None = None
+    home_country: str | None = None
+    radius_miles: float | None = None
+    allow_remote: bool = True
+    remote_only: bool = False
+    exclude_keywords: tuple[str, ...] = ()
+    exclude_countries: tuple[str, ...] = ()
+    llm_api_url: str = "https://api.openai.com/v1"
+    llm_api_key: str | None = None
+    llm_model: str = "gpt-4o-mini"
+    llm_timeout_s: float = 30.0
 
     @property
     def resolved_artifacts_dir(self) -> Path:
         return self.artifacts_dir if self.artifacts_dir is not None else self.data_dir / "artifacts"
+
+    @property
+    def hard_constraints(self) -> HardConstraints:
+        return HardConstraints(
+            home_city=self.home_city,
+            home_state=self.home_state,
+            home_country=self.home_country,
+            radius_miles=self.radius_miles,
+            allow_remote=self.allow_remote,
+            remote_only=self.remote_only,
+            exclude_keywords=self.exclude_keywords,
+            exclude_countries=self.exclude_countries,
+        )
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Config:
@@ -110,4 +149,26 @@ class Config:
             execution_webhook_timeout_s=float(
                 source.get("OPPORTUNITY_RUNNER_EXECUTION_WEBHOOK_TIMEOUT_S", "15")
             ),
+            home_city=_optional_str(source, "OPPORTUNITY_RUNNER_HOME_CITY"),
+            home_state=_optional_str(source, "OPPORTUNITY_RUNNER_HOME_STATE"),
+            home_country=_optional_str(source, "OPPORTUNITY_RUNNER_HOME_COUNTRY"),
+            radius_miles=_optional_float(source, "OPPORTUNITY_RUNNER_RADIUS_MILES"),
+            allow_remote=_optional_bool(
+                source, "OPPORTUNITY_RUNNER_ALLOW_REMOTE", default=True
+            ),
+            remote_only=_optional_bool(
+                source, "OPPORTUNITY_RUNNER_REMOTE_ONLY", default=False
+            ),
+            exclude_keywords=_optional_csv(source, "OPPORTUNITY_RUNNER_EXCLUDE_KEYWORDS"),
+            exclude_countries=_optional_csv(source, "OPPORTUNITY_RUNNER_EXCLUDE_COUNTRIES"),
+            llm_api_url=(
+                _optional_str(source, "OPPORTUNITY_RUNNER_LLM_API_URL")
+                or "https://api.openai.com/v1"
+            ).rstrip("/"),
+            llm_api_key=(
+                _optional_str(source, "OPPORTUNITY_RUNNER_LLM_API_KEY")
+                or _optional_str(source, "OPENAI_API_KEY")
+            ),
+            llm_model=_optional_str(source, "OPPORTUNITY_RUNNER_LLM_MODEL") or "gpt-4o-mini",
+            llm_timeout_s=float(source.get("OPPORTUNITY_RUNNER_LLM_TIMEOUT_S", "30")),
         )

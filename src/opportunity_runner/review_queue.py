@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from http import HTTPStatus
@@ -143,6 +143,8 @@ def format_review_message(entry: LeaderboardEntry) -> str:
     ]
     if url:
         lines.append(f"Link: {url}")
+    if ev.actionable_play:
+        lines.append(f"**How to take advantage of this:** {ev.actionable_play}")
     if ev.reasons:
         lines.append("Reasons: " + " ".join(ev.reasons[:3]))
     if ev.uncertainty:
@@ -186,11 +188,13 @@ class ReviewQueueService:
         *,
         policy: ReviewQueuePolicy | None = None,
         approval_boundary: ExecutionApprovalBoundary | None = None,
+        on_accept: Callable[[Candidate], str | None] | None = None,
     ) -> None:
         self.store = store
         self.transport = transport
         self.policy = policy or ReviewQueuePolicy()
         self.approval_boundary = approval_boundary
+        self.on_accept = on_accept
 
     def deliver_batch(
         self,
@@ -311,6 +315,15 @@ class ReviewQueueService:
 
         if target_status is not None and candidate.status != target_status:
             candidate = self.store.transition_candidate_status(candidate.id, target_status)
+
+        if kind == FeedbackKind.ACCEPT and self.on_accept is not None:
+            try:
+                self.on_accept(candidate)
+            except Exception:
+                logger.exception(
+                    "on_accept material preparation hook failed for candidate %s",
+                    candidate.id,
+                )
 
         return candidate, feedback
 

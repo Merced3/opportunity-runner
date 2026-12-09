@@ -52,11 +52,13 @@ def observation_to_candidate(obs: ObserverObservation) -> Candidate:
         "content_hash": obs.content_hash,
         "provenance": dict(obs.provenance),
     }
+    if obs.location is not None:
+        metadata["location"] = dict(obs.location)
     return Candidate(
         observation_id=obs.id,
         opportunity_type="unknown",
         title=obs.title,
-        summary="",
+        summary=(obs.summary or "").strip(),
         source_id=obs.source_id,
         metadata=metadata,
     )

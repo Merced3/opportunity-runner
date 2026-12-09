@@ -6,6 +6,17 @@
 
 The owner's notes are preserved in [`docs/owner-notes.md`](docs/owner-notes.md). They contain the motivation, ongoing human notes, and unresolved questions behind this design. The ecosystem-wide rationale is in [`Automations/OVERVIEW.md`](../../../OVERVIEW.md).
 
+## Architecture
+
+![Opportunity Runner Architecture](assets/architecture.svg)
+
+### Connected Repositories
+
+- [`observer`](https://github.com/Merced3/observer) — Shared, neutral multi-source observation ingestion (`GET /v1/observations`).
+- [`personal-context`](https://github.com/Merced3/personal-context) — Read-only personal mission, constraints, and records (`GET /projections/...`, `GET /records`).
+- [`discord-hub`](https://github.com/Merced3/discord-hub) — Discord channel registration (display name & avatar), slash commands, outbound review cards, and signed HMAC callbacks.
+- [`automation-harness`](https://github.com/Merced3/automation-harness) — Runtime lifecycle, scheduling, locking, health checks, and status snapshots.
+
 ## Purpose
 
 Opportunity Runner turns evaluated observations into human-reviewed or explicitly approved action. It is opportunity-type agnostic at its intake and coordination boundaries, while individual execution adapters remain honest about their domain.

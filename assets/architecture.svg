@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 620" width="1080" height="620" font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1080" height="620" rx="12" fill="#f8fafc"/>
+
+  <!-- Title -->
+  <text x="540" y="38" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">Opportunity Runner — System Architecture</text>
+  <text x="540" y="58" text-anchor="middle" font-size="13" fill="#475569">Neutral observations + personal context -> hard constraints &amp; LLM eval -> human-approved action</text>
+
+  <!-- External Upstream Services (Left) -->
+  <rect x="28" y="95" width="210" height="110" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+  <text x="133" y="124" text-anchor="middle" font-size="15" font-weight="700" fill="#0c4a6e">observer</text>
+  <text x="133" y="144" text-anchor="middle" font-size="11.5" fill="#0369a1">Shared neutral ingestion</text>
+  <text x="133" y="162" text-anchor="middle" font-size="11" fill="#334155">RSS / HN / Reddit / JSON</text>
+  <text x="133" y="180" text-anchor="middle" font-size="11" font-family="monospace" fill="#0c4a6e">GET /v1/observations</text>
+
+  <rect x="28" y="235" width="210" height="115" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+  <text x="133" y="264" text-anchor="middle" font-size="15" font-weight="700" fill="#4c1d95">personal-context</text>
+  <text x="133" y="284" text-anchor="middle" font-size="11.5" fill="#6d28d9">Read-only bearer auth</text>
+  <text x="133" y="302" text-anchor="middle" font-size="11" fill="#334155">Mission, constraints, records</text>
+  <text x="133" y="320" text-anchor="middle" font-size="11" font-family="monospace" fill="#4c1d95">GET /projections/...</text>
+  <text x="133" y="336" text-anchor="middle" font-size="11" font-family="monospace" fill="#4c1d95">GET /records</text>
+
+  <rect x="28" y="385" width="210" height="90" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="133" y="414" text-anchor="middle" font-size="15" font-weight="700" fill="#78350f">LLM API (Optional)</text>
+  <text x="133" y="434" text-anchor="middle" font-size="11.5" fill="#92400e">OpenAI-compatible JSON</text>
+  <text x="133" y="452" text-anchor="middle" font-size="11" fill="#334155">Semantic eval &amp; draft prep</text>
+
+  <!-- Opportunity Runner Core Container (Center) -->
+  <rect x="285" y="85" width="510" height="430" rx="12" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+  <text x="540" y="110" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">opportunity-runner</text>
+
+  <!-- Intake -->
+  <rect x="310" y="128" width="215" height="68" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="417" y="151" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">1. Cursor Intake</text>
+  <text x="417" y="169" text-anchor="middle" font-size="11" fill="#475569">Maps summary + location</text>
+  <text x="417" y="184" text-anchor="middle" font-size="11" fill="#475569">Idempotent Candidate store</text>
+
+  <!-- Hard Constraints -->
+  <rect x="555" y="128" width="215" height="68" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="662" y="151" text-anchor="middle" font-size="13" font-weight="700" fill="#7f1d1d">2. Hard Constraints</text>
+  <text x="662" y="169" text-anchor="middle" font-size="11" fill="#991b1b">Location, radius, remote</text>
+  <text x="662" y="184" text-anchor="middle" font-size="11" fill="#991b1b">Explicit keyword/country filters</text>
+
+  <!-- Semantic Evaluator -->
+  <rect x="310" y="228" width="460" height="78" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+  <text x="540" y="251" text-anchor="middle" font-size="13.5" font-weight="700" fill="#064e3b">3. LLM-Assisted Evaluator + Actionability Gate</text>
+  <text x="540" y="270" text-anchor="middle" font-size="11" fill="#065f46">Entrepreneurial lenses + prior accept/reject feedback suppression</text>
+  <text x="540" y="287" text-anchor="middle" font-size="11" fill="#065f46">Requires concrete "How to take advantage of this" play (or filters as noise)</text>
+
+  <!-- Review Queue & Leaderboard -->
+  <rect x="310" y="335" width="215" height="76" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="417" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">4. Review Queue</text>
+  <text x="417" y="376" text-anchor="middle" font-size="11" fill="#1d4ed8">Bounded daily/cycle caps</text>
+  <text x="417" y="392" text-anchor="middle" font-size="11" fill="#1d4ed8">/opp-review, /opp-leaderboard</text>
+
+  <!-- Material Prep & Approval Boundary -->
+  <rect x="555" y="335" width="215" height="76" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="662" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#7c2d12">5. Material Prep &amp; Gate</text>
+  <text x="662" y="376" text-anchor="middle" font-size="11" fill="#9a3412">On accept: tailored drafts +</text>
+  <text x="662" y="392" text-anchor="middle" font-size="11" fill="#9a3412">privacy check + AWAITING_APPROVAL</text>
+
+  <!-- SQLite Store -->
+  <rect x="310" y="438" width="460" height="56" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <text x="540" y="462" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">OpportunityStore (SQLite) &amp; Draft Artifacts</text>
+  <text x="540" y="480" text-anchor="middle" font-size="11" fill="#475569">Candidates, Evaluations (actionable_play), Feedback, ActionRecords, Cursors</text>
+
+  <!-- Automation Harness (Bottom) -->
+  <rect x="285" y="535" width="510" height="58" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="2"/>
+  <text x="540" y="560" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">automation-harness</text>
+  <text x="540" y="579" text-anchor="middle" font-size="11.5" fill="#475569">Runtime lifecycle, scheduling, locking, health checks &amp; status snapshots</text>
+
+  <!-- Discord Hub & Human (Right) -->
+  <rect x="842" y="185" width="210" height="125" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+  <text x="947" y="214" text-anchor="middle" font-size="15" font-weight="700" fill="#312e81">discord-hub</text>
+  <text x="947" y="234" text-anchor="middle" font-size="11.5" fill="#4338ca">POST /registrations (avatar)</text>
+  <text x="947" y="252" text-anchor="middle" font-size="11" fill="#334155">PUT /commands, POST /messages</text>
+  <text x="947" y="270" text-anchor="middle" font-size="11" fill="#334155">Signed HMAC callbacks -></text>
+  <text x="947" y="288" text-anchor="middle" font-size="11" font-family="monospace" fill="#312e81">/discord/callback :8780</text>
+
+  <rect x="842" y="355" width="210" height="110" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <text x="947" y="384" text-anchor="middle" font-size="15" font-weight="700" fill="#14532d">Human (#opportunities)</text>
+  <text x="947" y="404" text-anchor="middle" font-size="11.5" fill="#166534">Reviews high-signal cards</text>
+  <text x="947" y="422" text-anchor="middle" font-size="11" fill="#334155">accept / reject / snooze</text>
+  <text x="947" y="440" text-anchor="middle" font-size="11" fill="#334155">Reviews tailored draft &amp; approves</text>
+
+  <!-- Arrows -->
+  <!-- observer -> intake -->
+  <line x1="238" y1="150" x2="308" y2="156" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <!-- personal-context -> evaluator -->
+  <line x1="238" y1="280" x2="308" y2="268" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <!-- llm -> evaluator -->
+  <line x1="238" y1="420" x2="308" y2="290" stroke="#b45309" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrow-amber)"/>
+  <!-- intake -> constraints -->
+  <line x1="525" y1="162" x2="553" y2="162" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <!-- constraints -> evaluator -->
+  <line x1="662" y1="196" x2="662" y2="226" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <!-- evaluator -> review queue -->
+  <line x1="417" y1="306" x2="417" y2="333" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <!-- review queue -> material prep (on accept) -->
+  <line x1="525" y1="373" x2="553" y2="373" stroke="#b45309" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <!-- review queue <-> discord-hub -->
+  <line x1="770" y1="255" x2="840" y2="245" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="840" y1="265" x2="770" y2="275" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <!-- discord-hub <-> human -->
+  <line x1="947" y1="310" x2="947" y2="353" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <line x1="965" y1="353" x2="965" y2="310" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <!-- harness -> core -->
+  <line x1="540" y1="535" x2="540" y2="517" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+</svg>

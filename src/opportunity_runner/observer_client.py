@@ -35,6 +35,8 @@ class ObserverObservation:
     raw_content: str
     content_hash: str
     published_at: datetime | None = None
+    summary: str | None = None
+    location: dict[str, Any] | None = None
     provenance: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
@@ -42,6 +44,10 @@ class ObserverObservation:
         observed_at = _parse_datetime(data["observed_at"])
         if observed_at is None:
             raise ValueError("Observation is missing observed_at")
+        raw_location = data.get("location")
+        location = dict(raw_location) if isinstance(raw_location, dict) else None
+        raw_summary = data.get("summary")
+        summary = str(raw_summary) if raw_summary is not None else None
         return cls(
             seq=int(data["seq"]),
             id=str(data["id"]),
@@ -54,6 +60,8 @@ class ObserverObservation:
             title=str(data.get("title", "")),
             raw_content=str(data.get("raw_content", "")),
             content_hash=str(data.get("content_hash", "")),
+            summary=summary,
+            location=location,
             provenance=dict(data.get("provenance") or {}),
         )
 

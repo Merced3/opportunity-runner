@@ -23,9 +23,16 @@ from opportunity_runner.discord_hub import (
     DiscordHubError,
     DiscordHubReviewTransport,
 )
-from opportunity_runner.evaluator import ContextAwareEvaluator
+from opportunity_runner.evaluator import EvaluationPipeline
 from opportunity_runner.execution import ExecutionCoordinator, WebhookSubmissionAdapter
 from opportunity_runner.intake import IntakeService, wire_intake_job
+from opportunity_runner.llm_evaluator import (
+    LLMAssistedEvaluator,
+    LLMClient,
+    OpenAICompatibleLLMClient,
+)
+from opportunity_runner.material_prep import MaterialPreparer
+from opportunity_runner.models import Candidate
 from opportunity_runner.observer_client import ObserverClient
 from opportunity_runner.personal_context_client import PersonalContextClient
 from opportunity_runner.review_queue import (
@@ -49,6 +56,7 @@ class OpportunityRunnerRuntime:
         observer_client: ObserverClient | None = None,
         personal_context_client: PersonalContextClient | None = None,
         discord_hub_client: DiscordHubClient | None = None,
+        llm_client: LLMClient | None = None,
     ) -> None:
         self.config = config
         self.config.data_dir.mkdir(parents=True, exist_ok=True)
@@ -64,6 +72,20 @@ class OpportunityRunnerRuntime:
             token=self.config.personal_context_token,
             timeout_s=self.config.http_timeout_s,
         )
+        self._owned_llm_client: OpenAICompatibleLLMClient | None = None
+        if llm_client is not None:
+            self.llm_client: LLMClient | None = llm_client
+        elif self.config.llm_api_key:
+            self._owned_llm_client = OpenAICompatibleLLMClient(
+                api_key=self.config.llm_api_key,
+                model=self.config.llm_model,
+                base_url=self.config.llm_api_url,
+                timeout_s=self.config.llm_timeout_s,
+            )
+            self.llm_client = self._owned_llm_client
+        else:
+            self.llm_client = None
+
         self.intake_service = IntakeService(
             store=self.store,
             observer_client=self.observer_client,
@@ -72,7 +94,15 @@ class OpportunityRunnerRuntime:
             source_id=self.config.observer_source_id,
             page_limit=self.config.observer_poll_limit,
         )
-        self.evaluator = ContextAwareEvaluator()
+        self.evaluator = LLMAssistedEvaluator(
+            llm_client=self.llm_client,
+            hard_constraints=self.config.hard_constraints,
+            human_review_threshold=self.config.review_min_score,
+        )
+        self.evaluation_pipeline = EvaluationPipeline(
+            self.store,
+            evaluator=self.evaluator,
+        )
         self.approval_boundary = ExecutionApprovalBoundary(self.store)
         self.execution_coordinator = ExecutionCoordinator(
             self.approval_boundary,
@@ -89,7 +119,7 @@ class OpportunityRunnerRuntime:
             token=self.config.discord_hub_token,
             timeout_s=self.config.http_timeout_s,
         )
-        transport = (
+        self.transport = (
             DiscordHubReviewTransport(
                 self.discord_hub_client,
                 self.config.discord_review_channel_id,
@@ -97,9 +127,14 @@ class OpportunityRunnerRuntime:
             if self.config.discord_review_channel_id
             else None
         )
+        self.material_preparer = MaterialPreparer(
+            self.store,
+            artifacts_dir=self.config.resolved_artifacts_dir,
+            llm_client=self.llm_client,
+        )
         self.review_service = ReviewQueueService(
             store=self.store,
-            transport=transport,
+            transport=self.transport,
             policy=ReviewQueuePolicy(
                 max_per_cycle=self.config.review_max_per_cycle,
                 max_per_day=self.config.review_max_per_day,
@@ -107,6 +142,7 @@ class OpportunityRunnerRuntime:
                 cooldown_s=self.config.review_cooldown_s,
             ),
             approval_boundary=self.approval_boundary,
+            on_accept=self._prepare_materials_on_accept,
         )
         self.callback_server: ReviewCallbackServer | None = (
             ReviewCallbackServer(
@@ -149,21 +185,33 @@ class OpportunityRunnerRuntime:
         except DiscordHubError as exc:
             logger.warning("discord-hub registration skipped/failed: %s", exc)
 
+    def _prepare_materials_on_accept(self, candidate: Candidate) -> str | None:
+        """Prepare tailored draft materials and post a summary when a candidate is accepted."""
+        snapshot = self.personal_context_client.fetch_snapshot(
+            projection_names=("current_mission",),
+        )
+        material, action = self.material_preparer.prepare_for_candidate(
+            candidate.id,
+            snapshot,
+            submit_for_approval=True,
+            transport=self.transport,
+        )
+        logger.info(
+            "Prepared draft materials for accepted candidate %s (action=%s, artifact=%s)",
+            candidate.id[:8],
+            action.id[:8],
+            material.artifact_path,
+        )
+        return action.id
+
     def run_once(self) -> dict[str, Any]:
         """Run one bounded intake -> evaluate -> review delivery cycle."""
-        from opportunity_runner.models import CandidateStatus
-
         intake_result = self.intake_service.run_once()
-        pending = self.store.list_candidates(status=CandidateStatus.NEW)
-        evaluated_count = 0
-        for candidate in pending:
-            eval_result = self.evaluator.evaluate(
-                candidate,
-                intake_result.context_snapshot,
-            )
-            self.store.add_evaluation(eval_result.evaluation)
-            self.store.transition_candidate_status(candidate.id, CandidateStatus.EVALUATED)
-            evaluated_count += 1
+        evaluated_pairs = self.evaluation_pipeline.evaluate_new_candidates(
+            intake_result.context_snapshot,
+            limit=50,
+        )
+        evaluated_count = len(evaluated_pairs)
 
         review_delivered = 0
         if self.config.discord_review_channel_id:
@@ -183,6 +231,8 @@ class OpportunityRunnerRuntime:
     def close(self) -> None:
         if self.callback_server is not None:
             self.callback_server.stop()
+        if self._owned_llm_client is not None:
+            self._owned_llm_client.close()
         self.webhook_adapter.close()
         self.discord_hub_client.close()
         self.observer_client.close()

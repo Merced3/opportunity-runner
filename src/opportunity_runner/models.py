@@ -167,6 +167,7 @@ class Evaluation:
     context_provenance: list[ContextProvenance] = field(default_factory=list)
     recommended_route: str = "human_review"
     missing_capability: MissingCapability | None = None
+    actionable_play: str = ""
     evaluator_version: str = "v0"
     id: str = field(default_factory=new_id)
     created_at: datetime = field(default_factory=utc_now)

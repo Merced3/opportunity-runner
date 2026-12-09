@@ -6,6 +6,7 @@ grounded in personal-context with explicit provenance and privacy checks.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -16,6 +17,7 @@ from opportunity_runner.approval import (
     PrivacyGateError,
     compute_payload_hash,
 )
+from opportunity_runner.llm_evaluator import LLMClient, LLMClientError
 from opportunity_runner.models import (
     ActionRecord,
     ActionStatus,
@@ -35,6 +37,24 @@ from opportunity_runner.privacy import (
 )
 from opportunity_runner.review_queue import ReviewTransport
 from opportunity_runner.store import OpportunityStore, RecordNotFoundError
+
+logger = logging.getLogger(__name__)
+
+_MATERIAL_PREP_SYSTEM_PROMPT = """\
+You are preparing tailored, actionable draft materials for an opportunity that the user has
+explicitly accepted for review. Use ONLY the provided public-safe personal context — never invent
+credentials or include private reflections.
+
+Respond with a single JSON object:
+{
+  "sections": {
+    "Tailored Highlights / Resume Bullets": "3-5 concrete, tailored bullet points",
+    "Concise Pitch / Outreach Draft": "Ready-to-send short pitch, cover note, or form-answer draft",
+    "Next-Step Execution Plan": "Concrete immediate steps to take advantage of this opportunity"
+  },
+  "checklist": ["Verification step 1", "Verification step 2", "Verification step 3"]
+}
+"""
 
 MATERIAL_KIND_BY_TYPE: dict[str, tuple[str, str]] = {
     "job": ("job_application_notes", "draft_job_application"),
@@ -122,6 +142,12 @@ def format_draft_inspection_message(
     ]
     if material.artifact_path:
         lines.append(f"Local Artifact: `{material.artifact_path}`")
+    # Include a concise preview of the tailored pitch/plan so the user can review right in Discord
+    for heading, body in list(material.sections.items())[:2]:
+        preview = " ".join(body.strip().split())
+        if len(preview) > 280:
+            preview = preview[:277].rstrip() + "..."
+        lines.append(f"**{heading}:** {preview}")
     lines.append(
         "_Draft only — nothing has been submitted externally. "
         "Review artifact and approve with payload hash before execution._"
@@ -243,10 +269,60 @@ class MaterialPreparer:
         store: OpportunityStore,
         *,
         artifacts_dir: Path | None = None,
+        llm_client: LLMClient | None = None,
     ) -> None:
         self.store = store
         self.artifacts_dir = artifacts_dir
+        self.llm_client = llm_client
         self.boundary = ExecutionApprovalBoundary(store)
+
+    def _maybe_tailor_with_llm(
+        self,
+        candidate: Candidate,
+        highlights: list[str],
+        default_sections: dict[str, str],
+        default_checklist: list[str],
+    ) -> tuple[dict[str, str], list[str]]:
+        if self.llm_client is None:
+            return default_sections, default_checklist
+        latest_eval = self.store.get_latest_evaluation(candidate.id)
+        play = latest_eval.actionable_play if latest_eval else ""
+        user_prompt = (
+            f"Opportunity Title: {candidate.title}\n"
+            f"Opportunity Type: {candidate.opportunity_type}\n"
+            f"URL: {candidate.metadata.get('canonical_url') or '(none)'}\n"
+            f"Summary: {candidate.summary[:1200] if candidate.summary else '(none)'}\n"
+            f"Actionable Play: {play or '(none)'}\n\n"
+            f"Public-safe Personal Context Highlights:\n"
+            + ("\n".join(highlights) if highlights else "(none)")
+        )
+        try:
+            raw = self.llm_client.complete_json(
+                system_prompt=_MATERIAL_PREP_SYSTEM_PROMPT,
+                user_prompt=user_prompt,
+            )
+            raw_sections = raw.get("sections")
+            raw_checklist = raw.get("checklist")
+            if isinstance(raw_sections, dict) and raw_sections:
+                sections = {
+                    str(k).strip(): str(v).strip()
+                    for k, v in raw_sections.items()
+                    if str(k).strip() and str(v).strip()
+                }
+                checklist = (
+                    [str(item).strip() for item in raw_checklist if str(item).strip()]
+                    if isinstance(raw_checklist, list) and raw_checklist
+                    else default_checklist
+                )
+                if sections:
+                    return sections, checklist
+        except LLMClientError as exc:
+            logger.warning(
+                "LLM material prep failed for %s; using deterministic template: %s",
+                candidate.id,
+                exc,
+            )
+        return default_sections, default_checklist
 
     def prepare_for_candidate(
         self,
@@ -273,7 +349,15 @@ class MaterialPreparer:
             explicitly_approved_record_ids=explicitly_approved_record_ids,
         )
         highlights, provenance = _extract_grounding_highlights(allowed_records, snapshot)
-        sections, checklist, would_submit = _build_sections_and_checklist(candidate, highlights)
+        default_sections, default_checklist, would_submit = _build_sections_and_checklist(
+            candidate, highlights
+        )
+        sections, checklist = self._maybe_tailor_with_llm(
+            candidate,
+            highlights,
+            default_sections,
+            default_checklist,
+        )
 
         combined_text = "\n\n".join(sections.values()) + "\n" + "\n".join(checklist)
         final_privacy = verify_draft_has_no_private_leaks(

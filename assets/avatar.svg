@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="60%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="55%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#a7f3d0"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Deep slate background -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- Subtle radar/signal rings -->
+  <circle cx="256" cy="256" r="196" fill="none" stroke="url(#ring)" stroke-width="6" stroke-dasharray="28 14"/>
+  <circle cx="256" cy="256" r="144" fill="none" stroke="#334155" stroke-width="3" opacity="0.7"/>
+  <circle cx="256" cy="256" r="92" fill="none" stroke="#334155" stroke-width="2" opacity="0.5"/>
+
+  <!-- Crosshair ticks -->
+  <line x1="256" y1="44" x2="256" y2="76" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+  <line x1="256" y1="436" x2="256" y2="468" stroke="#10b981" stroke-width="5" stroke-linecap="round"/>
+  <line x1="44" y1="256" x2="76" y2="256" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+  <line x1="436" y1="256" x2="468" y2="256" stroke="#10b981" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Upward-right signal/opportunity vector arrow -->
+  <path d="M 148 344 L 236 256 L 284 294 L 368 176" fill="none" stroke="url(#accent)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 304 176 L 372 170 L 366 238" fill="none" stroke="url(#accent)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Target spark node -->
+  <circle cx="372" cy="170" r="14" fill="#ecfdf5"/>
+</svg>

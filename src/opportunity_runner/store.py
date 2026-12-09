@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS evaluations (
     context_provenance_json TEXT NOT NULL DEFAULT '[]',
     recommended_route TEXT NOT NULL DEFAULT 'human_review',
     missing_capability_json TEXT,
+    actionable_play TEXT NOT NULL DEFAULT '',
     evaluator_version TEXT NOT NULL DEFAULT 'v0',
     created_at TEXT NOT NULL
 );
@@ -127,7 +128,19 @@ class OpportunityStore:
         if self.db_path != ":memory:":
             self._conn.execute("PRAGMA journal_mode = WAL")
         self._conn.executescript(SCHEMA_SQL)
+        self._migrate_schema()
         self._conn.commit()
+
+    def _migrate_schema(self) -> None:
+        """Apply idempotent in-place schema migrations for existing SQLite databases."""
+        cols = {
+            row["name"]
+            for row in self._conn.execute("PRAGMA table_info(evaluations)").fetchall()
+        }
+        if "actionable_play" not in cols:
+            self._conn.execute(
+                "ALTER TABLE evaluations ADD COLUMN actionable_play TEXT NOT NULL DEFAULT ''"
+            )
 
     def close(self) -> None:
         self._conn.close()
@@ -276,9 +289,9 @@ class OpportunityStore:
             INSERT INTO evaluations (
                 id, candidate_id, ranking_score, reasons_json, uncertainty,
                 missing_information_json, context_provenance_json,
-                recommended_route, missing_capability_json,
+                recommended_route, missing_capability_json, actionable_play,
                 evaluator_version, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 evaluation.id,
@@ -292,6 +305,7 @@ class OpportunityStore:
                 json.dumps(evaluation.missing_capability.to_dict())
                 if evaluation.missing_capability
                 else None,
+                evaluation.actionable_play,
                 evaluation.evaluator_version,
                 evaluation.created_at.isoformat(),
             ),
@@ -355,6 +369,7 @@ class OpportunityStore:
                 e.context_provenance_json AS e_context_provenance_json,
                 e.recommended_route AS e_recommended_route,
                 e.missing_capability_json AS e_missing_capability_json,
+                e.actionable_play AS e_actionable_play,
                 e.evaluator_version AS e_evaluator_version,
                 e.created_at AS e_created_at
             FROM candidates c
@@ -402,6 +417,7 @@ class OpportunityStore:
                 missing_capability=MissingCapability.from_dict(json.loads(mc_raw))
                 if mc_raw
                 else None,
+                actionable_play=row["e_actionable_play"] or "",
                 evaluator_version=row["e_evaluator_version"],
                 created_at=datetime.fromisoformat(row["e_created_at"]),
             )
@@ -700,6 +716,7 @@ def _row_to_evaluation(row: sqlite3.Row) -> Evaluation:
         ],
         recommended_route=row["recommended_route"],
         missing_capability=MissingCapability.from_dict(json.loads(mc_raw)) if mc_raw else None,
+        actionable_play=row["actionable_play"] or "",
         evaluator_version=row["evaluator_version"],
         created_at=datetime.fromisoformat(row["created_at"]),
     )
